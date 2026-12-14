@@ -44,8 +44,11 @@ public sealed class BonjourPublisher
         public Registration(int port)
         {
             // MachineName 是最长 15 个字符的 NetBIOS 名称，mDNS 只响应完整主机名。
+            // RFC 6763 要求 DNS-SD TXT 记录不能为 0 字节，否则 iOS 17 等设备会拒绝解析服务。
             var host = Dns.GetHostName();
-            instance = DnsServiceConstructInstance(host + "._quicktransfer._tcp.local", host + ".local", IntPtr.Zero, IntPtr.Zero, (ushort)port, 0, 0, 0, IntPtr.Zero, IntPtr.Zero);
+            string[] keys = ["v"];
+            string[] values = ["1"];
+            instance = DnsServiceConstructInstance(host + "._quicktransfer._tcp.local", host + ".local", IntPtr.Zero, IntPtr.Zero, (ushort)port, 0, 0, (uint)keys.Length, keys, values);
             if (instance == IntPtr.Zero) throw new InvalidOperationException("创建设备广播失败");
             callback = (status, _, result) =>
             {
@@ -85,7 +88,17 @@ public sealed class BonjourPublisher
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate void Completed(uint status, IntPtr context, IntPtr instance);
     [DllImport("dnsapi.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr DnsServiceConstructInstance(string name, string host, IntPtr ipv4, IntPtr ipv6, ushort port, ushort priority, ushort weight, uint propertyCount, IntPtr keys, IntPtr values);
+    private static extern IntPtr DnsServiceConstructInstance(
+        string name,
+        string host,
+        IntPtr ipv4,
+        IntPtr ipv6,
+        ushort port,
+        ushort priority,
+        ushort weight,
+        uint propertyCount,
+        [MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPWStr)] string[] keys,
+        [MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPWStr)] string[] values);
     [DllImport("dnsapi.dll")]
     private static extern uint DnsServiceRegister(IntPtr request, IntPtr cancel);
     [DllImport("dnsapi.dll")]

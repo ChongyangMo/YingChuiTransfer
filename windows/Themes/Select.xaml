@@ -19,7 +19,7 @@
           <Border x:Name="Row" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="20" /></Grid.ColumnDefinitions>
-              <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+              <ContentPresenter Margin="0,0,6,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
               <Path x:Name="Check" Grid.Column="1" Data="M 1,6 L 5,10 L 12,2" Width="13" Height="12"
                     Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round"
@@ -88,7 +88,8 @@
             <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
                    PlacementTarget="{Binding ElementName=Root}" VerticalOffset="4" AllowsTransparency="True"
                    Focusable="False" StaysOpen="False">
-              <Border x:Name="Menu" Width="{Binding ActualWidth, ElementName=Root}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+              <Border x:Name="Menu" MinWidth="{Binding ActualWidth, ElementName=Root}" MaxWidth="320"
+                      MaxHeight="{TemplateBinding MaxDropDownHeight}"
                       Padding="3" CornerRadius="6" Background="{DynamicResource CardBrush}"
                       BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                 <Grid>
@@ -138,11 +139,15 @@
     <Setter Property="ItemTemplate">
       <Setter.Value>
         <DataTemplate>
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Grid VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                        Foreground="{DynamicResource MutedBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Alias}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-          </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding Alias}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </Grid>
         </DataTemplate>
       </Setter.Value>
     </Setter>
