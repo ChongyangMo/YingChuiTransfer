@@ -140,7 +140,8 @@ def sync_sources(ssh_base: list[str], remote_dir: str) -> None:
     payload, file_count = create_source_archive()
     size_kb = len(payload) / 1024
     log(f"共打包 {file_count} 个文件（{size_kb:.1f} KB），正在同步到 Mac：{remote_dir}")
-    remote_cmd = f"mkdir -p '{remote_dir}' && tar -xzf - -C '{remote_dir}'"
+    clean_dirs = " ".join(f"'{remote_dir}/{d}'" for d in ("apple", "core/src", "core/include", "QuickTransfer.xcodeproj"))
+    remote_cmd = f"mkdir -p '{remote_dir}' && rm -rf {clean_dirs} && tar -xzf - -C '{remote_dir}'"
     process = subprocess.run(ssh_base + [remote_cmd], input=payload)
     if process.returncode != 0:
         raise RuntimeError(f"同步源码到 Mac 失败，退出码：{process.returncode}")

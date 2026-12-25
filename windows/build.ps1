@@ -35,6 +35,6 @@ if ($LASTEXITCODE -ne 0) { throw "Windows 客户端发布失败" }
 $desktopExe = Join-Path $outputDir "QuickTransfer.Desktop.exe"
 $finalExe = Join-Path $outputDir "QuickTransfer.exe"
 if (Test-Path $desktopExe) {
-    Copy-Item -LiteralPath $desktopExe -Destination $finalExe -Force
+    Move-Item -LiteralPath $desktopExe -Destination $finalExe -Force
 }
 Write-Host "Windows 构建完成：$finalExe"

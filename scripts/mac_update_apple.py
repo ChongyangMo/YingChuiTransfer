@@ -54,7 +54,7 @@ def update_mac(configuration: str, install_app: pathlib.Path, launch_mac: bool) 
     log("macOS 客户端更新完成")
 
 
-def detect_ios_device(preferred_udid: str) -> str:
+def detect_ios_device(preferred_udid: str, allow_missing: bool = False) -> str | None:
     result = subprocess.run(
         ["xcrun", "devicectl", "list", "devices"],
         capture_output=True,
@@ -63,6 +63,9 @@ def detect_ios_device(preferred_udid: str) -> str:
         errors="replace",
     )
     if result.returncode != 0:
+        if allow_missing:
+            log(f"检测 iPhone 设备异常，已跳过 iOS 部署：{result.stderr.strip() or result.stdout.strip()}")
+            return None
         raise RuntimeError(f"检测 iPhone 设备失败：{result.stderr.strip() or result.stdout.strip()}")
 
     connected_devices: list[tuple[str, str]] = []
@@ -88,6 +91,9 @@ def detect_ios_device(preferred_udid: str) -> str:
         log(f"未匹配到预设 UDID，改用已连接设备：{name}（{udid}）")
         return udid
 
+    if allow_missing:
+        log("未检测到在线 iPhone，已跳过 iOS 部署")
+        return None
     raise RuntimeError("未检测到已连接的真机 iPhone，请检查数据线连接或确认 Wi-Fi 调试配对状态后重试")
 
 
@@ -183,8 +189,16 @@ def build_ios_in_desktop_session(configuration: str, device_udid: str) -> pathli
     return built_app
 
 
-def update_ios(configuration: str, preferred_device: str, bundle_id: str, launch_ios: bool) -> None:
-    device_udid = detect_ios_device(preferred_device)
+def update_ios(
+    configuration: str,
+    preferred_device: str,
+    bundle_id: str,
+    launch_ios: bool,
+    skip_if_offline: bool = False,
+) -> None:
+    device_udid = detect_ios_device(preferred_device, allow_missing=skip_if_offline)
+    if device_udid is None:
+        return
     built_app = build_ios_in_desktop_session(configuration, device_udid)
 
     log("正在将新版快传安装到 iPhone")
@@ -215,13 +229,20 @@ def main() -> int:
     parser.add_argument("--ios-bundle-id", default="com.chongyang.quicktransfer.ios")
     parser.add_argument("--no-launch-mac", action="store_true")
     parser.add_argument("--no-launch-ios", action="store_true")
+    parser.add_argument("--skip-offline-ios", action="store_true")
     args = parser.parse_args()
 
     try:
         if args.target in ("all", "mac"):
             update_mac(args.configuration, pathlib.Path(args.mac_app), not args.no_launch_mac)
         if args.target in ("all", "ios"):
-            update_ios(args.configuration, args.ios_device, args.ios_bundle_id, not args.no_launch_ios)
+            update_ios(
+                args.configuration,
+                args.ios_device,
+                args.ios_bundle_id,
+                not args.no_launch_ios,
+                skip_if_offline=args.skip_offline_ios,
+            )
         return 0
     except Exception as error:
         log(f"执行失败：{error}")
