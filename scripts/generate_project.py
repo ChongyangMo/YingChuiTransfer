@@ -20,7 +20,7 @@ plist("apple/iOS/Info.plist",dict(base,LSRequiresIPhoneOS=True,NSPhotoLibraryUsa
 plist("apple/ShareHost/Info.plist",dict(base,CFBundleDisplayName="分享检查",LSRequiresIPhoneOS=True,UILaunchScreen={},UIApplicationSceneManifest={"UIApplicationSupportsMultipleScenes":False}))
 plist("apple/iOS/QuickTransfer.entitlements",{"com.apple.security.application-groups":["group.com.chongyang.quicktransfer"]})
 plist("apple/Share/Info.plist",dict(base,CFBundlePackageType="XPC!",NSExtension={"NSExtensionPointIdentifier":"com.apple.share-services","NSExtensionPrincipalClass":"$(PRODUCT_MODULE_NAME).ShareViewController","NSExtensionAttributes":{"NSExtensionActivationRule":{"NSExtensionActivationSupportsText":True,"NSExtensionActivationSupportsWebURLWithMaxCount":10,"NSExtensionActivationSupportsImageWithMaxCount":100,"NSExtensionActivationSupportsMovieWithMaxCount":100,"NSExtensionActivationSupportsFileWithMaxCount":100}}}))
-shared=sorted((ROOT/"apple/Shared").glob("*.swift"))
+shared=sorted((ROOT/"apple/Shared").rglob("*.swift"))
 refs=[]; products=[];targets=[];configs={}
 project_id=uid("project")
 product_group=uid("products")

@@ -20,15 +20,15 @@ public sealed class TransferCore : IAsyncDisposable
     {
         if (pump != null) throw new InvalidOperationException("传输服务已经启动");
         var configuration = settings.CoreConfiguration();
-        pump = Task.Run(async () =>
+        pump = Task.Factory.StartNew(() =>
         {
             try
             {
                 Native.qt_start(configuration);
                 nativeStarted = true;
-                using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(50));
-                while (await timer.WaitForNextTickAsync(stopping.Token))
+                while (!stopping.IsCancellationRequested)
                 {
+                    if (Native.qt_wait(250) == 0) continue;
                     var batch = new List<JsonElement>();
                     for (var i = 0; i < 128; i++)
                     {
@@ -41,17 +41,17 @@ public sealed class TransferCore : IAsyncDisposable
                         }
                         finally { Native.qt_free(pointer); }
                     }
-                    if (batch.Count > 0)
-                        await dispatcher.InvokeAsync(() => Events?.Invoke(batch), DispatcherPriority.Background, stopping.Token);
+                    if (batch.Count > 0 && !stopping.IsCancellationRequested)
+                        dispatcher.Invoke(() => Events?.Invoke(batch), DispatcherPriority.Background, stopping.Token);
                 }
             }
             catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
             catch (Exception error)
             {
                 if (!stopping.IsCancellationRequested)
-                    await dispatcher.InvokeAsync(() => Error?.Invoke(error));
+                    dispatcher.BeginInvoke(() => Error?.Invoke(error));
             }
-        });
+        }, stopping.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     public void Send(object command) => Native.qt_command(JsonSerializer.Serialize(command));
@@ -60,10 +60,15 @@ public sealed class TransferCore : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         stopping.Cancel();
+        if (nativeStarted)
+        {
+            await Task.Run(() => Native.qt_stop_wait(1500));
+            nativeStarted = false;
+        }
         if (pump != null)
         {
-            await pump;
-            if (nativeStarted) Native.qt_stop();
+            try { await pump; }
+            catch { }
         }
         stopping.Dispose();
     }
@@ -75,10 +80,14 @@ public sealed class TransferCore : IAsyncDisposable
         [DllImport("quicktransfer.dll", CallingConvention = CallingConvention.Cdecl)]
         internal static extern void qt_command([MarshalAs(UnmanagedType.LPUTF8Str)] string command);
         [DllImport("quicktransfer.dll", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int qt_wait(uint timeoutMs);
+        [DllImport("quicktransfer.dll", CallingConvention = CallingConvention.Cdecl)]
         internal static extern IntPtr qt_poll();
         [DllImport("quicktransfer.dll", CallingConvention = CallingConvention.Cdecl)]
         internal static extern void qt_free(IntPtr value);
         [DllImport("quicktransfer.dll", CallingConvention = CallingConvention.Cdecl)]
         internal static extern void qt_stop();
+        [DllImport("quicktransfer.dll", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern void qt_stop_wait(uint timeoutMs);
     }
 }

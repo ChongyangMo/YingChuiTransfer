@@ -98,9 +98,18 @@ public sealed class MasonryPanel : VirtualizingPanel, IScrollInfo
     protected override void OnItemsChanged(object sender, ItemsChangedEventArgs args)
     {
         base.OnItemsChanged(sender, args);
-        // 时间标题增删后重新生成可见容器，避免旧图片与新位置错配；选中状态由列表保留。
-        ItemContainerGenerator.RemoveAll();
-        RemoveInternalChildRange(0, InternalChildren.Count);
+        switch (args.Action)
+        {
+            case System.Collections.Specialized.NotifyCollectionChangedAction.Remove:
+            case System.Collections.Specialized.NotifyCollectionChangedAction.Replace:
+                RemoveInternalChildRange(args.Position.Index, args.ItemUICount);
+                break;
+            case System.Collections.Specialized.NotifyCollectionChangedAction.Move:
+            case System.Collections.Specialized.NotifyCollectionChangedAction.Reset:
+                ItemContainerGenerator.RemoveAll();
+                RemoveInternalChildRange(0, InternalChildren.Count);
+                break;
+        }
         dirty = true;
         InvalidateMeasure();
     }

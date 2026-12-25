@@ -15,6 +15,7 @@ public sealed class SettingsDialog : Window
     private readonly MainWindow main;
     private readonly TextBox aliasField;
     private readonly TextBox directoryField;
+    private readonly ComboBox receivePolicySelect;
     private readonly ComboBox heicSelect;
     private readonly CheckBox groupCheck;
     private readonly CheckBox autoStartCheck;
@@ -27,6 +28,7 @@ public sealed class SettingsDialog : Window
 
     public string DeviceAlias => aliasField.Text;
     public string ReceiveDirectory => directoryField.Text;
+    public ReceivePolicy ReceivePolicy => (ReceivePolicy)receivePolicySelect.SelectedIndex;
     public HeicReceiveFormat HeicReceiveFormat => (HeicReceiveFormat)heicSelect.SelectedIndex;
     public bool GroupGalleryByTime => groupCheck.IsChecked == true;
     public bool LaunchAtStartup => autoStartCheck.IsChecked == true;
@@ -107,6 +109,17 @@ public sealed class SettingsDialog : Window
         folderRow.Children.Add(browse);
         folderRow.Children.Add(directoryField);
         generalContent.Children.Add(folderRow);
+
+        generalContent.Children.Add(SectionLabel("接收方式"));
+        receivePolicySelect = new ComboBox
+        {
+            ItemsSource = new[] { "自动接收", "仅信任设备自动", "每次确认" },
+            SelectedIndex = (int)settings.ReceivePolicy,
+            Height = 34,
+            Style = (Style)FindResource("Select")
+        };
+        System.Windows.Automation.AutomationProperties.SetName(receivePolicySelect, "接收方式");
+        generalContent.Children.Add(receivePolicySelect);
 
         generalContent.Children.Add(SectionLabel("接收 HEIC"));
         heicSelect = new ComboBox

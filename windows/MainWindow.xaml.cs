@@ -112,6 +112,16 @@ public partial class MainWindow : Window
 
     private static bool ValidPort(string value) => int.TryParse(value, out var port) && port is >= 1 and <= 65535;
 
+    private async void ClearHistory(object sender, RoutedEventArgs args)
+    {
+        if (!Model.HasGallery) return;
+        var dialog = new PromptWindow(this, "清理历史记录", "清理", "取消");
+        dialog.AddPreview("仅清理记录，不删除磁盘文件");
+        if (dialog.ShowDialog() != true) return;
+        ClearGallerySelection();
+        await Model.ClearHistoryAsync();
+    }
+
     private void DismissToast(object sender, MouseButtonEventArgs args)
     {
         args.Handled = true;
@@ -121,7 +131,9 @@ public partial class MainWindow : Window
     private void Receive(JsonElement value)
     {
         var id = MainViewModel.String(value, "id");
+#if DEBUG
         if (Model.VerifyReceive(value)) { Model.Answer(id, true, false); return; }
+#endif
         if (incomingDialog != null || OwnedWindows.OfType<PromptWindow>().Any(dialog => dialog.IsVisible))
         { Model.Answer(id, false, false); return; }
         Show();

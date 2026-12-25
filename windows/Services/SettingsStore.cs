@@ -32,6 +32,12 @@ public sealed class SettingsStore
         "png" => HeicReceiveFormat.Png,
         _ => HeicReceiveFormat.Original
     };
+    public ReceivePolicy ReceivePolicy => Values["receivePolicy"]?.GetValue<string>() switch
+    {
+        "trusted" => ReceivePolicy.Trusted,
+        "ask" => ReceivePolicy.Ask,
+        _ => ReceivePolicy.Auto
+    };
 
     public HashSet<string> ReadPinnedPaths()
     {
@@ -67,7 +73,8 @@ public sealed class SettingsStore
         string? receiveDirectory = null,
         bool? groupGalleryByTime = null,
         int? cacheRetentionDays = null,
-        bool? launchAtStartup = null)
+        bool? launchAtStartup = null,
+        ReceivePolicy? receivePolicy = null)
     {
         lock (sync)
         {
@@ -85,6 +92,15 @@ public sealed class SettingsStore
             if (groupGalleryByTime.HasValue) next["galleryGroupByTime"] = groupGalleryByTime.Value;
             if (cacheRetentionDays.HasValue) next["cacheRetentionDays"] = Math.Clamp(cacheRetentionDays.Value, 1, 365);
             if (launchAtStartup.HasValue) next["launchAtStartup"] = launchAtStartup.Value;
+            if (receivePolicy.HasValue)
+            {
+                next["receivePolicy"] = receivePolicy.Value switch
+                {
+                    ReceivePolicy.Trusted => "trusted",
+                    ReceivePolicy.Ask => "ask",
+                    _ => "auto"
+                };
+            }
             SaveValues(next);
         }
     }
@@ -172,6 +188,12 @@ public sealed class SettingsStore
             config["model"] = "Windows";
             config["mobile"] = false;
             config["multicast"] = true;
+            config["receivePolicy"] = ReceivePolicy switch
+            {
+                ReceivePolicy.Trusted => "trusted",
+                ReceivePolicy.Ask => "ask",
+                _ => "auto"
+            };
             return config.ToJsonString();
         }
     }

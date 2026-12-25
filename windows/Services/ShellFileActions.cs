@@ -60,18 +60,6 @@ internal static class ShellFileActions
                     Thread.Sleep(150);
                     (result, aborted) = ExecuteRecycleDelete(hwnd, resolved);
                 }
-                if (!aborted && IsSharingError(result))
-                {
-                    var (released, _) = FileLockResolver.ReleaseMediaLocks(resolved);
-                    if (released)
-                    {
-                        for (var attempt = 0; attempt < 5 && IsSharingError(result) && !aborted; attempt++)
-                        {
-                            Thread.Sleep(200);
-                            (result, aborted) = ExecuteRecycleDelete(hwnd, resolved);
-                        }
-                    }
-                }
 
                 if (aborted)
                 {

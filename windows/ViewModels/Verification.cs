@@ -1,3 +1,4 @@
+#if DEBUG
 using System;
 using System.IO;
 using System.Linq;
@@ -55,3 +56,4 @@ public sealed partial class MainViewModel
         if (verificationWriter != null) await verificationWriter;
     }
 }
+#endif

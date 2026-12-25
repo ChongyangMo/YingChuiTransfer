@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool toastSuccess = true;
     private string[] sentFiles = Array.Empty<string>();
     private bool ready, sending;
+    private int activePort;
 
     public Peer? SelectedDevice
     {
@@ -64,6 +65,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool ToastSuccess { get => toastSuccess; private set => Set(ref toastSuccess, value); }
     public bool HasToast => ToastText.Length > 0;
     public bool HasAttachments => Attachments.Count > 0;
+    public bool HasGallery => Gallery.Count > 0;
     public bool NoDevices => Devices.Count == 0;
     public bool NoRecords => Records.Count == 0;
     public bool HasActiveTransfers => ActiveTransfers.Count > 0;
@@ -89,12 +91,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (ready)
             {
                 core.Send(new { action = "refresh" });
-                TriggerLanScan(Settings.Port);
+                TriggerLanScan(activePort > 0 ? activePort : Settings.Port);
                 ShowToast("正在刷新设备");
             }
             else Restart();
         }));
         Attachments.CollectionChanged += (_, _) => { Notify(nameof(HasAttachments)); SendCommand.Refresh(); };
+        Gallery.CollectionChanged += (_, _) => Notify(nameof(HasGallery));
         Devices.CollectionChanged += (_, _) => Notify(nameof(NoDevices));
         Records.CollectionChanged += (_, _) => Notify(nameof(NoRecords));
         ActiveTransfers.CollectionChanged += (_, _) => Notify(nameof(HasActiveTransfers));
@@ -324,6 +327,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             StringComparer.OrdinalIgnoreCase);
         if (targets.Count == 0) return;
         await RemoveGalleryPathsAsync(targets, targets.Count == 1 ? "已移除记录" : $"已移除 {targets.Count} 条记录");
+    }
+
+    public async Task ClearHistoryAsync()
+    {
+        var targets = Gallery
+            .Where(item => !item.Record.Active)
+            .Select(item => Path.GetFullPath(item.File.Path))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (targets.Count == 0)
+        {
+            ShowToast("暂无可清理的记录");
+            return;
+        }
+        await RemoveGalleryPathsAsync(targets, "已清理历史记录");
     }
 
     public async Task DeleteGalleryFilesAsync(Window owner, IEnumerable<Attachment> files)

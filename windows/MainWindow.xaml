@@ -49,6 +49,10 @@
                   ToolTip="发送文字 (Ctrl+T)" AutomationProperties.Name="文字">
             <TextBlock Text="文" FontSize="13.5" FontWeight="SemiBold" />
           </Button>
+          <Button Style="{StaticResource HeaderIconButton}" Margin="6,0,0,0" Click="ClearHistory"
+                  IsEnabled="{Binding HasGallery}" ToolTip="清理历史记录" AutomationProperties.Name="清理历史记录">
+            <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+          </Button>
           <Button Style="{StaticResource HeaderIconButton}" Margin="6,0,0,0" Click="OpenSettings"
                   ToolTip="设置 (Ctrl+,)" AutomationProperties.Name="设置">
             <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14.5" />

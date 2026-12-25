@@ -35,8 +35,10 @@ public partial class App : Application
             var settings = new SettingsStore();
             core = new TransferCore();
             model = new MainViewModel(core, settings);
+#if DEBUG
             var index = Array.IndexOf(args.Args, "--verify-config");
             if (index >= 0 && index + 1 < args.Args.Length) model.ConfigureVerification(args.Args[index + 1]);
+#endif
             var window = new MainWindow(model);
             MainWindow = window;
             desktop = new DesktopIntegration(window, Quit);
@@ -63,7 +65,9 @@ public partial class App : Application
             if (model != null)
             {
                 model.Dispose();
+#if DEBUG
                 await model.CloseVerificationAsync();
+#endif
             }
         }
         catch (Exception error) { System.Diagnostics.Trace.WriteLine("退出快传失败：" + error.Message); }

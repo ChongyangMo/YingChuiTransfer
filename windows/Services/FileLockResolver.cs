@@ -11,59 +11,6 @@ internal static class FileLockResolver
 {
     private const int ErrorMoreData = 234;
 
-    private static readonly HashSet<string> MediaPlayerProcesses = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Microsoft.Media.Player",
-        "Video.UI",
-        "mfpmp",
-        "wmplayer",
-        "Photos",
-        "PhotosApp",
-        "PotPlayerMini64",
-        "PotPlayerMini",
-        "PotPlayer64",
-        "PotPlayer",
-        "vlc",
-        "mpv",
-        "mpc-hc64",
-        "mpc-hc",
-        "mpc-be64",
-        "mpc-be",
-        "QuickTimePlayer"
-    };
-
-    public static (bool ReleasedAny, string[] RemainingLockers) ReleaseMediaLocks(IReadOnlyList<string> paths)
-    {
-        var lockers = FindLockingProcesses(paths);
-        if (lockers.Count == 0) return (false, Array.Empty<string>());
-
-        var releasedAny = false;
-        var remaining = new List<string>();
-        var currentPid = Environment.ProcessId;
-
-        foreach (var locker in lockers)
-        {
-            if (locker.Pid == currentPid)
-            {
-                remaining.Add("快传");
-                continue;
-            }
-
-            if (TryReleaseMediaPlayer(locker))
-            {
-                releasedAny = true;
-            }
-            else
-            {
-                var label = string.IsNullOrWhiteSpace(locker.AppName) ? locker.ProcessName : locker.AppName;
-                if (!string.IsNullOrWhiteSpace(label) && !remaining.Contains(label, StringComparer.OrdinalIgnoreCase))
-                    remaining.Add(label);
-            }
-        }
-
-        return (releasedAny, remaining.ToArray());
-    }
-
     public static string[] DescribeLockers(IReadOnlyList<string> paths)
     {
         return FindLockingProcesses(paths)
@@ -71,42 +18,6 @@ internal static class FileLockResolver
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
-    }
-
-    private static bool TryReleaseMediaPlayer(LockingProcess locker)
-    {
-        if (!IsMediaPlayerProcess(locker.ProcessName)) return false;
-        try
-        {
-            using var process = Process.GetProcessById(locker.Pid);
-            if (process.HasExited) return true;
-            Trace.WriteLine($"正在释放占用视频的播放器进程：{locker.ProcessName} (PID {locker.Pid})");
-            if (process.MainWindowHandle != IntPtr.Zero)
-            {
-                process.CloseMainWindow();
-                if (process.WaitForExit(800)) return true;
-            }
-            process.Kill(entireProcessTree: false);
-            process.WaitForExit(2000);
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return true;
-        }
-        catch (Exception error)
-        {
-            Trace.WriteLine($"关闭占用视频的播放器失败：{error.Message}");
-            return false;
-        }
-    }
-
-    private static bool IsMediaPlayerProcess(string processName)
-    {
-        if (string.IsNullOrWhiteSpace(processName)) return false;
-        if (MediaPlayerProcesses.Contains(processName)) return true;
-        return processName.StartsWith("PotPlayer", StringComparison.OrdinalIgnoreCase) ||
-               processName.StartsWith("mpc-", StringComparison.OrdinalIgnoreCase);
     }
 
     private static List<LockingProcess> FindLockingProcesses(IReadOnlyList<string> paths)

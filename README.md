@@ -36,7 +36,7 @@
 
 ### 核心通信与发现机制
 
-- **C ABI 桥接**：`core/include/QuickTransfer.h` 暴露 5 个 C 接口，所有控制指令与事件均使用 UTF-8 JSON 传递。内部通过 `Tokio` 多线程运行时异步执行，高频 `devices` 与 `progress` 事件在队列中原位合并，避免阻塞各端 UI 线程。
+- **C ABI 桥接**：`core/include/QuickTransfer.h` 暴露 C 接口（`qt_start` / `qt_command` / `qt_wait` / `qt_poll` / `qt_free` / `qt_stop` / `qt_stop_wait`），控制指令与事件均使用强类型 UTF-8 JSON 传递。内部通过 `Tokio` 多线程运行时异步执行，高频 `devices` 与 `progress` 事件在队列中原位合并，并通过条件变量阻塞等待（`qt_wait`）替代固定高频轮询。
 - **传输协议**：基于 LocalSend v2.2 HTTPS，首次启动自动生成本机自签名 TLS 证书与指纹（`identity.json`），支持接收端校验和验证与可信设备记录（`trusted.json`），默认端口 `53317`。
 - **双通道设备发现**：核心层使用 LocalSend UDP 多播发现；Apple 端与 Windows 端同时发布并浏览 Bonjour 服务 `_quicktransfer._tcp.`；离线网络环境或跨网段可直接按 `IP:端口` 手动探测连接。
 
@@ -50,7 +50,9 @@ QuickTransfer/
 │   ├── include/QuickTransfer.h   # C ABI 头文件
 │   └── src/                      # lib(FFI) / engine / send / receive / storage / types
 ├── apple/                        # macOS 与 iPhone 原生端 (Xcode 工程)
-│   ├── Shared/                   # 跨 Apple 共享：界面、TransferService、Bonjour、剪贴板、触感、快速相册
+│   ├── Shared/                   # 跨 Apple 共享：Services/、Views/、Bonjour、剪贴板、触感、快速相册
+│   │   ├── Services/             # TransferService 核心、CoreBridge、Outbox、PhotoImport、Storage
+│   │   └── Views/                # ContentView、TransferRowView、SettingsView、AddressView、ReceiveSheet
 │   ├── Mac/                      # macOS 入口、菜单栏常驻、全局快捷键
 │   ├── iOS/                      # iPhone 入口、短暂后台保活与通知
 │   ├── Share/                    # iOS 系统分享扩展（从相册 / Safari 一步发送）
@@ -165,7 +167,7 @@ powershell -File windows/build.ps1 -SkipCore
 
 ## 当前范围与使用边界
 
-- **自动接收策略**：默认直接接收同局域网设备发来的内容而不弹出确认框；在公共或不可信网络中使用时请注意安全风险。
+- **接收策略与安全边界**：支持在设置中切换“自动接收 / 仅信任设备自动 / 每次确认”，可按需开启确认弹窗与可信设备记录；支持顶部一键清理历史记录（仅移除记录，不删除磁盘已保存文件）。
 - **端口冲突处理**：若本机已运行官方 LocalSend 占用 `53317`，可在设置中修改端口（Windows 修改设备名或端口后会自动重启接收服务，传输进行中禁止修改）。
 - **未实现范围**：暂不支持文件夹整包传输、LocalSend 网页分享、PIN 校验输入界面、断点续传及后台剪贴板自动同步。
 - **开发调试说明**：`--verify-config` 仅在显式传入检查配置时启用，Apple Release 构建不编译验证代码；详细迭代记录与待人工验收项见 `当前进度.txt`。

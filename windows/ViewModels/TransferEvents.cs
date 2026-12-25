@@ -32,8 +32,9 @@ public sealed partial class MainViewModel
                 Status = "";
                 UpdateCommands();
                 var readyPort = (int)Number(value, "port");
-                Ready?.Invoke(readyPort);
-                TriggerLanScan(readyPort > 0 ? readyPort : Settings.Port);
+                activePort = readyPort > 0 ? readyPort : Settings.Port;
+                Ready?.Invoke(activePort);
+                TriggerLanScan(activePort);
                 break;
             case "devices":
                 ReconcileDevices(value.GetProperty("devices"));
@@ -111,7 +112,9 @@ public sealed partial class MainViewModel
                 if (record != null) { record.Active = false; ActiveTransfers.Remove(record); record.State = type == "cancelled" ? "已取消" : "传输失败"; }
                 break;
         }
+#if DEBUG
         VerifyEvent(value);
+#endif
     }
 
     private void ReconcileDevices(JsonElement peers)
